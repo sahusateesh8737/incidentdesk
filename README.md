@@ -126,7 +126,7 @@ The tests cover login, permissions, validation, the status flow, simultaneous up
 
 ## Known limitations
 
-- Resolved incidents cannot be reopened
+- Reopening is available through the API only
 - No email alerts, real-time updates or password reset
 - The JWT is kept in `localStorage`, which an XSS attack could read; an `httpOnly` cookie would be safer
 - Search covers titles only and does not use an index
@@ -136,12 +136,10 @@ The tests cover login, permissions, validation, the status flow, simultaneous up
 
 The initial version of this project was generated with Claude Code.
 
-<!-- TODO: complete before submitting. Describe only work you actually did with Code0. -->
-
 ### Tasks where I used Code0
 
 | Task | How Code0 helped | What I verified myself | Outcome |
 |---|---|---|---|
-| TODO | | | |
-| TODO | | | |
-| TODO | | | |
+| Understand concurrent incident updates | Explained how `updateIfUnchanged` checks the current state before applying an update | Reviewed the status and assignment code and tested the conflict behavior | Stale requests now have a clear 409 conflict explanation |
+| Plan the admin reopen endpoint | Identified the route, validation, controller, service update, and test cases | Reviewed the existing project patterns and status rules | Produced an approved implementation plan |
+| Implement and test incident reopening | Added `POST /api/incidents/:id/reopen`, validation, and the atomic reopen update | Ran `npm --prefix server test -- --runInBand tests/incidents.test.js`; all 15 tests passed | Admins can reopen resolved incidents and the required 403, 400, and 409 cases are covered |
