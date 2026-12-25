@@ -16,6 +16,7 @@ When a service breaks, small teams often handle it over chat. It becomes unclear
 - Search, filters and pagination, stored in the URL
 - Dashboard with status counts, unresolved incidents by severity, average resolution time and most affected services
 - Service management for admins
+- Admins can reopen a resolved incident with a reason, through the API
 
 | Action | Member | Admin |
 |---|---|---|
@@ -23,6 +24,7 @@ When a service breaks, small teams often handle it over chat. It becomes unclear
 | Claim an unassigned incident | Yes | Yes |
 | Assign to someone else | No | Yes |
 | Change status | Only if assigned | Yes |
+| Reopen a resolved incident (API only) | No | Yes |
 | Manage services | No | Yes |
 
 ## Technologies
@@ -98,6 +100,7 @@ All routes start with `/api`. All except register, login and health need `Author
 | GET | `/incidents/:id` | logged in |
 | PATCH | `/incidents/:id/status` | assignee or admin |
 | PATCH | `/incidents/:id/assignee` | admin, or a member claiming |
+| POST | `/incidents/:id/reopen` | admin |
 | POST | `/incidents/:id/comments` | logged in |
 | GET | `/dashboard` | logged in |
 
@@ -117,7 +120,7 @@ npm test
 This downloads a temporary MongoDB on first use. To use your own instead:
 `MONGO_TEST_URI=mongodb://127.0.0.1:27017 npm test`. Each test file creates and deletes its own randomly named database.
 
-The tests cover login, permissions, validation, the status flow, simultaneous updates, filters and the dashboard calculations.
+The tests cover login, permissions, validation, the status flow, reopening, simultaneous updates, filters and the dashboard calculations.
 
 ## Screenshots
 
@@ -140,6 +143,7 @@ The initial version of this project was generated with Claude Code.
 
 | Task | How Code0 helped | What I verified myself | Outcome |
 |---|---|---|---|
-| Understand concurrent incident updates | Explained how `updateIfUnchanged` checks the current state before applying an update | Reviewed the status and assignment code and tested the conflict behavior | Stale requests now have a clear 409 conflict explanation |
-| Plan the admin reopen endpoint | Identified the route, validation, controller, service update, and test cases | Reviewed the existing project patterns and status rules | Produced an approved implementation plan |
-| Implement and test incident reopening | Added `POST /api/incidents/:id/reopen`, validation, and the atomic reopen update | Ran `npm --prefix server test -- --runInBand tests/incidents.test.js`; all 15 tests passed | Admins can reopen resolved incidents and the required 403, 400, and 409 cases are covered |
+| Understand concurrent incident updates | Explained how `updateIfUnchanged` checks the current state before applying an update | Compared the explanation with the code in `incidentService.js` | Understood why the second of two simultaneous changes gets a `409`; no code changed |
+| Plan the admin reopen endpoint | Identified the route, validation, controller and service changes, the risks and the test cases | Reviewed the plan against the existing project patterns and status rules before it was approved | An approved plan that reuses `updateIfUnchanged` |
+| Implement the reopen endpoint | Added `POST /api/incidents/:id/reopen`, its validation and the atomic update | Read the changes and checked that only admins can reopen, a reason is required and the resolution fields are cleared | Admins can reopen resolved incidents, and the reason is saved in the timeline |
+| Test the reopen endpoint | Wrote four tests: admin success, member `403`, missing reason `400` and unresolved incident `409` | Ran `npm --prefix server test -- --runInBand tests/incidents.test.js` and checked the results | All 15 incident tests passed |
