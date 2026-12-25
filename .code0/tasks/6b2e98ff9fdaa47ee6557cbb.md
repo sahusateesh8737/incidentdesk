@@ -5,7 +5,7 @@ Repositories: sahusateesh8737/incidentdesk
 
 ## Tasks
 
-- [ ] Implement and test admin incident reopening
+- [x] Implement and test admin incident reopening
 
 ---
 

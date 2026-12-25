@@ -89,6 +89,50 @@ describe("status flow", () => {
   });
 });
 
+describe("reopening", () => {
+  async function createResolvedIncident() {
+    const { _id } = await report({ assignee: asha.id });
+    const path = `/incidents/${_id}/status`;
+    await api(asha).patch(path, { status: "investigating" });
+    await api(asha).patch(path, { status: "resolved", resolutionNote: "Fixed the issue" });
+    return _id;
+  }
+
+  test("an admin reopens a resolved incident and records the reason", async () => {
+    const _id = await createResolvedIncident();
+    const res = await api(admin).post(`/incidents/${_id}/reopen`, { reason: "The issue returned" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("investigating");
+    expect(res.body.resolvedAt).toBeUndefined();
+    expect(res.body.resolutionNote).toBeUndefined();
+    expect(res.body.timeline.at(-1)).toMatchObject({
+      type: "status",
+      from: "resolved",
+      to: "investigating",
+      message: "The issue returned",
+      user: { name: "admin" },
+    });
+  });
+
+  test("a member cannot reopen an incident", async () => {
+    const _id = await createResolvedIncident();
+    expect((await api(asha).post(`/incidents/${_id}/reopen`, { reason: "Retrying" })).status).toBe(403);
+  });
+
+  test("requires a reason", async () => {
+    const _id = await createResolvedIncident();
+    const res = await api(admin).post(`/incidents/${_id}/reopen`, {});
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields.reason).toBeDefined();
+  });
+
+  test("cannot reopen an incident that is not resolved", async () => {
+    const { _id } = await report();
+    expect((await api(admin).post(`/incidents/${_id}/reopen`, { reason: "Retrying" })).status).toBe(409);
+  });
+});
+
 test("comments are added to the timeline and cannot be blank", async () => {
   const { _id } = await report();
   const res = await api(ravi).post(`/incidents/${_id}/comments`, { message: "Looking into it" });
