@@ -71,6 +71,8 @@ export const changeStatusBody = z
     message: "A resolution note is required",
   });
 
+export const reopenBody = z.object({ reason: text("Reason", 1, 1000) });
+
 export const assignBody = z.object({ assignee: objectId("Assignee") });
 
 export const commentBody = z.object({ message: text("Comment", 1, 1000) });

@@ -115,6 +115,32 @@ export async function changeStatus(id, { status, resolutionNote }, user) {
   );
 }
 
+export async function reopenIncident(id, reason, user) {
+  const incident = await findIncident(id);
+
+  if (!isAdmin(user)) throw new AppError(403, "Only admins can reopen incidents");
+  if (incident.status !== "resolved") throw new AppError(409, "Only resolved incidents can be reopened");
+
+  const now = new Date();
+  return updateIfUnchanged(
+    { _id: id, status: "resolved" },
+    {
+      $set: { status: "investigating" },
+      $unset: { resolvedAt: 1, resolutionNote: 1 },
+      $push: {
+        timeline: {
+          type: "status",
+          from: "resolved",
+          to: "investigating",
+          message: reason,
+          user: user._id,
+          at: now,
+        },
+      },
+    }
+  );
+}
+
 export async function assignIncident(id, assigneeId, user) {
   const incident = await findIncident(id);
 
